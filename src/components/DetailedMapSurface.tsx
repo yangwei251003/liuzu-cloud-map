@@ -329,7 +329,7 @@ export const DetailedMapSurface = forwardRef<DetailedMapCanvasHandle, DetailedMa
             provider: "amap-jsapi-v2",
             readiness: "READY",
             coordinateSystem: "GCJ02",
-            message: "高德地图已连接；公开道路导航可用，景区内部步道请以现场指引为准。",
+            message: "高德底图已连接。路线以实际规划结果为准，景区内部请遵循现场指引。",
           })}
           onLimited={(message) => setProviderState({
             provider: "amap-jsapi-v2",
@@ -344,7 +344,7 @@ export const DetailedMapSurface = forwardRef<DetailedMapCanvasHandle, DetailedMa
       <div style={{ right: "auto", bottom: "auto", width: "min(72%, 23rem)", height: "auto" }} className="pointer-events-none absolute left-3 top-3 z-30 rounded-xl border border-white/55 bg-[#173f35]/88 px-3 py-2 text-left text-[10px] leading-4 text-white shadow-lg backdrop-blur-sm" role="status" aria-live="polite">
         <strong className="block text-[11px]">{effectiveProviderState.provider === "amap-jsapi-v2" ? "高德地图" : "简洁地图"}</strong>
         <span className="block text-white/78">{effectiveProviderState.message}</span>
-        {effectiveProviderState.provider === "amap-jsapi-v2" && <span className="block text-white/68">可从路线规划区直接在本站开始步行或驾车导航</span>}
+        {effectiveProviderState.provider === "amap-jsapi-v2" && <span className="block text-white/68">{effectiveProviderState.readiness === "READY" && !demoModeEnabled ? "可尝试规划公开道路路线" : "仅供浏览候选地点，请勿用于导航"}</span>}
       </div>
       {variant === "full" ? (
         <AccessibleMapCatalog

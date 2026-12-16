@@ -797,7 +797,7 @@ export const AmapDetailedMap = forwardRef<DetailedMapCanvasHandle, AmapDetailedM
 
   return (
     <div className={`relative h-full w-full overflow-hidden ${heightClass}`} data-map-provider="amap-jsapi-v2" data-map-load-status={status} data-map-release-mode={effectiveMode.id} data-map-art-layer={effectiveMode.artAssetPath ? "decorative" : "none"}>
-      <p id={descriptionId} className="sr-only">六祖云游详细地图使用高德公开道路和地点信息；公开道路可直接在本站规划和导航，景区内部未开放步道不参与导航。艺术风格只改变视觉表现，不改变道路、地点、文字标注或坐标。</p>
+      <p id={descriptionId} className="sr-only">{status === "ready" && !demoOnlyModesEnabled ? "高德底图已连接，可尝试规划公开道路路线。" : "仅供浏览候选地点，请勿用于导航。"}景区内部请遵循现场指引。艺术风格只改变视觉表现，不改变道路、地点、文字标注或坐标。</p>
       <div
         ref={containerRef}
         role="region"
