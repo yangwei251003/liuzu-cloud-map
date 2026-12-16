@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { fictionalRouteTime } from "./fictional-route-time";
 import routeNetworkFixture from "../fixtures/fictional-directed-route-network.v1.json";
 import operationalStateFixture from "../fixtures/fictional-route-operational-state.v1.json";
 
 test("confirmed off-route fixes replan without GPS upload and confirmed reverse walking warns to U-turn", async ({ page, context }) => {
+  const timeline = fictionalRouteTime();
   await context.grantPermissions(["geolocation"]);
   await page.addInitScript(() => {
     let current = { longitude: 100.001, latitude: 20, accuracy: 10, timestamp: Date.now() };
@@ -65,11 +67,11 @@ test("confirmed off-route fixes replan without GPS upload and confirmed reverse 
     });
   });
 
-  const routeNetwork = structuredClone(routeNetworkFixture);
+  const routeNetwork = timeline.copy(routeNetworkFixture);
   routeNetwork.scenicAreaId = "liuzu-town";
   routeNetwork.revision = "field-network-v1";
   routeNetwork.review.reviewedRevision = "field-network-v1";
-  const operationalState = structuredClone(operationalStateFixture);
+  const operationalState = timeline.copy(operationalStateFixture);
   operationalState.scenicAreaId = "liuzu-town";
   operationalState.networkRevision = "field-network-v1";
   operationalState.operationalVersion = 3;
@@ -79,8 +81,8 @@ test("confirmed off-route fixes replan without GPS upload and confirmed reverse 
     snapshotRevision: 1,
     networkRevision: "field-network-v1",
     operationalVersion: 3,
-    publishedAt: "2026-08-15T07:30:00.000Z",
-    expiresAt: "2026-12-10T00:00:00.000Z",
+    publishedAt: timeline.at("2026-08-15T07:30:00.000Z"),
+    expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
     routeNetwork,
     operationalState,
   };
@@ -127,7 +129,7 @@ test("confirmed off-route fixes replan without GPS upload and confirmed reverse 
           geometry: { type: "LineString", coordinates: geometry },
           notices: [],
           generatedAt: new Date().toISOString(),
-          expiresAt: "2026-12-10T00:00:00.000Z",
+          expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
         },
       }),
     });

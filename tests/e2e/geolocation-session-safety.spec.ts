@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { fictionalRouteTime } from "./fictional-route-time";
 import routeNetworkFixture from "../fixtures/fictional-directed-route-network.v1.json";
 import operationalStateFixture from "../fixtures/fictional-route-operational-state.v1.json";
 
 test("permission revocation pauses formal navigation and background or permission loss stops group sharing", async ({ page }) => {
+  const timeline = fictionalRouteTime();
   await page.addInitScript(() => {
     let permissionState: PermissionState = "granted";
     let controlledVisibilityState: DocumentVisibilityState = "visible";
@@ -100,11 +102,11 @@ test("permission revocation pauses formal navigation and background or permissio
     });
   });
 
-  const routeNetwork = structuredClone(routeNetworkFixture);
+  const routeNetwork = timeline.copy(routeNetworkFixture);
   routeNetwork.scenicAreaId = "liuzu-town";
   routeNetwork.revision = "permission-network-v1";
   routeNetwork.review.reviewedRevision = "permission-network-v1";
-  const operationalState = structuredClone(operationalStateFixture);
+  const operationalState = timeline.copy(operationalStateFixture);
   operationalState.scenicAreaId = "liuzu-town";
   operationalState.networkRevision = "permission-network-v1";
   operationalState.operationalVersion = 5;
@@ -114,8 +116,8 @@ test("permission revocation pauses formal navigation and background or permissio
     snapshotRevision: 1,
     networkRevision: "permission-network-v1",
     operationalVersion: 5,
-    publishedAt: "2026-08-16T00:00:00.000Z",
-    expiresAt: "2026-12-10T00:00:00.000Z",
+    publishedAt: timeline.at("2026-08-16T00:00:00.000Z"),
+    expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
     routeNetwork,
     operationalState,
   };
@@ -159,7 +161,7 @@ test("permission revocation pauses formal navigation and background or permissio
           geometry: { type: "LineString", coordinates: geometry },
           notices: [],
           generatedAt: new Date().toISOString(),
-          expiresAt: "2026-12-10T00:00:00.000Z",
+          expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
         },
       }),
     });

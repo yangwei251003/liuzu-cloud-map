@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { fictionalRouteTime } from "./fictional-route-time";
 import routeNetworkFixture from "../fixtures/fictional-directed-route-network.v1.json";
 import operationalStateFixture from "../fixtures/fictional-route-operational-state.v1.json";
 
 test("formal foreground voice deduplicates route prompts and cancels on background, degraded GPS and global mute", async ({ page, context }) => {
+  const timeline = fictionalRouteTime();
   await context.grantPermissions(["geolocation"]);
   await page.addInitScript(() => {
     let current = { longitude: 100.001, latitude: 20, accuracy: 5, timestamp: Date.now() };
@@ -119,11 +121,11 @@ test("formal foreground voice deduplicates route prompts and cancels on backgrou
     });
   });
 
-  const routeNetwork = structuredClone(routeNetworkFixture);
+  const routeNetwork = timeline.copy(routeNetworkFixture);
   routeNetwork.scenicAreaId = "liuzu-town";
   routeNetwork.revision = "field-network-v1";
   routeNetwork.review.reviewedRevision = "field-network-v1";
-  const operationalState = structuredClone(operationalStateFixture);
+  const operationalState = timeline.copy(operationalStateFixture);
   operationalState.scenicAreaId = "liuzu-town";
   operationalState.networkRevision = "field-network-v1";
   operationalState.operationalVersion = 3;
@@ -133,8 +135,8 @@ test("formal foreground voice deduplicates route prompts and cancels on backgrou
     snapshotRevision: 1,
     networkRevision: "field-network-v1",
     operationalVersion: 3,
-    publishedAt: "2026-08-15T07:30:00.000Z",
-    expiresAt: "2026-12-10T00:00:00.000Z",
+    publishedAt: timeline.at("2026-08-15T07:30:00.000Z"),
+    expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
     routeNetwork,
     operationalState,
   };
@@ -173,7 +175,7 @@ test("formal foreground voice deduplicates route prompts and cancels on backgrou
           geometry: { type: "LineString", coordinates: geometry },
           notices: [],
           generatedAt: new Date().toISOString(),
-          expiresAt: "2026-12-10T00:00:00.000Z",
+          expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
         },
       }),
     });

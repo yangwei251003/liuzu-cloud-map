@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { fictionalRouteTime } from "./fictional-route-time";
 import routeNetworkFixture from "../fixtures/fictional-directed-route-network.v1.json";
 import operationalStateFixture from "../fixtures/fictional-route-operational-state.v1.json";
 
@@ -27,13 +28,14 @@ async function expectReleaseSafeMapReady(page: Page) {
 }
 
 test("formal planner uses one ephemeral location match and sends only reviewed strategy inputs", async ({ page, context }) => {
+  const timeline = fictionalRouteTime();
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ longitude: 100.00105, latitude: 20, accuracy: 20 });
   let snapshotRequests = 0;
   let replacementOperationalVersionPublished = false;
   await page.route("**/api/v1/scenic-areas/liuzu-town/snapshot", async (route) => {
     snapshotRequests += 1;
-    const routeNetwork = structuredClone(routeNetworkFixture);
+    const routeNetwork = timeline.copy(routeNetworkFixture);
     routeNetwork.scenicAreaId = "liuzu-town";
     routeNetwork.revision = "field-network-v1";
     routeNetwork.review.reviewedRevision = "field-network-v1";
@@ -48,7 +50,7 @@ test("formal planner uses one ephemeral location match and sends only reviewed s
       poiId: "poi-route-rest",
       visit: { interestTags: ["NATURE", "REST"], dwellMinutes: 15, editorialPriority: 70, familyFriendly: true, restArea: true, photoSpot: true, evidenceReference: "TEST-EVIDENCE://fictional/visit/route-rest" },
     });
-    const operationalState = structuredClone(operationalStateFixture);
+    const operationalState = timeline.copy(operationalStateFixture);
     operationalState.scenicAreaId = "liuzu-town";
     operationalState.networkRevision = "field-network-v1";
     operationalState.operationalVersion = replacementOperationalVersionPublished ? 4 : 3;
@@ -64,8 +66,8 @@ test("formal planner uses one ephemeral location match and sends only reviewed s
           snapshotRevision: 1,
           networkRevision: "field-network-v1",
           operationalVersion: operationalState.operationalVersion,
-          publishedAt: "2026-08-15T07:30:00.000Z",
-          expiresAt: "2026-12-10T00:00:00.000Z",
+          publishedAt: timeline.at("2026-08-15T07:30:00.000Z"),
+          expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
           routeNetwork,
           operationalState,
         },
@@ -106,8 +108,8 @@ test("formal planner uses one ephemeral location match and sends only reviewed s
           estimatedMinutes: 18.2,
           geometry: { type: "LineString", coordinates: [[100.001, 20], [100.002, 20], [100.003, 20]] },
           notices: [],
-          generatedAt: "2026-08-16T00:01:00.000Z",
-          expiresAt: "2026-12-10T00:00:00.000Z",
+          generatedAt: timeline.at("2026-08-16T00:01:00.000Z"),
+          expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
         },
       }),
     });
@@ -133,11 +135,11 @@ test("formal planner uses one ephemeral location match and sends only reviewed s
     distanceMeters: 860,
     estimatedMinutes: 18.2,
     remainingDistanceBucketMeters: 900,
-    startedAt: navigationRevision > 0 ? "2026-08-16T00:02:00.000Z" : null,
+    startedAt: navigationRevision > 0 ? timeline.at("2026-08-16T00:02:00.000Z") : null,
     endedAt: null,
-    expiresAt: "2026-12-10T00:00:00.000Z",
-    createdAt: "2026-08-16T00:02:00.000Z",
-    updatedAt: "2026-08-16T00:02:00.000Z",
+    expiresAt: timeline.at("2026-12-10T00:00:00.000Z"),
+    createdAt: timeline.at("2026-08-16T00:02:00.000Z"),
+    updatedAt: timeline.at("2026-08-16T00:02:00.000Z"),
   });
   await page.route("**/api/v1/navigation-sessions", async (route) => {
     navigationBodies.push(route.request().postDataJSON() as Record<string, unknown>);
@@ -169,13 +171,13 @@ test("formal planner uses one ephemeral location match and sends only reviewed s
           id: "00000000-0000-4000-8000-000000000003",
           body: "虚构测试：树荫下有一处休息区。",
           type: "SCENERY",
-          createdAt: "2026-08-16T01:00:00.000Z",
+          createdAt: timeline.at("2026-08-16T01:00:00.000Z"),
           author: { handle: "fictional-visitor", displayName: "虚构游客" },
           location: { scenicAreaId: "liuzu-town", placeId: "poi-route-rest", placeName: "虚构沿途休息点", longitude: 100.002, latitude: 20, coordinateSystem: "WGS84", precision: "COMMUNITY_CENTROID" },
           stats: { likes: 2, comments: 1 },
         }],
         nextCursor: null,
-        summary: { placeId: "poi-route-rest", placeName: "虚构沿途休息点社区", windowHours: 24, postCount: 4, photoCount: 3, checkInCount: 2, generatedAt: "2026-08-16T02:00:00.000Z" },
+        summary: { placeId: "poi-route-rest", placeName: "虚构沿途休息点社区", windowHours: 24, postCount: 4, photoCount: 3, checkInCount: 2, generatedAt: timeline.at("2026-08-16T02:00:00.000Z") },
       }),
     });
   });
