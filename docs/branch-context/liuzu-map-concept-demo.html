@@ -240,13 +240,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([22.596, 112.218], 14);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-
     const objects = [
       { id: 'npc-a-li', type: 'person', featured: true, action: 'chat', subType: 'NPC', title: '阿荔 · 在地向导', short: '荔', coord: [22.5959,112.2193], body: '提供附近地点与资源线索，不冒充官方或实时信息。', source: '六祖云游概念角色', status: '展示可用', tags: ['可聊天','文化向导','概念角色'] },
       { id: 'visitor-lin', type: 'person', featured: false, action: 'profile', subType: '游客', title: '林先生 · 同行游客', short: '林', coord: [22.5946,112.2167], body: '已主动开启“愿意交流”。位置经过模糊处理，当前不开放游客间直接聊天。', source: '游客主动公开示例', status: '位置已模糊', tags: ['主动公开','位置模糊','暂不可聊天'] },
@@ -255,6 +248,15 @@
       { id: 'taji', type: 'place', action: 'community', subType: '地点', title: '塔脚', short: '塔', coord: [22.5953901,112.2229861], body: '来自项目现有 OSM 候选数据的地名点，不代表正式景区 POI。', source: 'OpenStreetMap 候选数据', status: '待现场核验', tags: ['OSM 候选','地名','待核验'] },
       { id: 'xialu', type: 'place', action: 'community', subType: '地点', title: '夏卢村', short: '夏', coord: [22.59583,112.21144], body: '来自项目现有 OSM 候选数据的村级地名点。', source: 'OpenStreetMap 候选数据', status: '待现场核验', tags: ['OSM 候选','村落'] }
     ];
+    if (window.L) {
+    const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([22.596, 112.218], 14);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+
 
     let activeObject = null;
     let userMarker = null;
@@ -300,6 +302,7 @@
       document.querySelectorAll('.chip').forEach(chip => chip.classList.remove('active'));
       button.classList.add('active');
       const filter = button.dataset.filter;
+      refreshNearby();
       markerRecords.forEach(({item, marker}) => {
         const visible = filter === 'featured' ? item.featured !== false : item.type === filter;
         if (visible && !map.hasLayer(marker)) marker.addTo(map);
@@ -499,9 +502,14 @@
     }
 
     function refreshNearby() {
-      const visible = objects.filter(item => item.featured !== false);
+      const current = document.querySelector('.chip.active');
+      const filter = current.dataset.filter;
+      const visible = objects.filter(item => filter === 'featured' ? item.featured !== false : item.type === filter);
+      const title = '附近' + current.textContent.replace('◆','').trim() + ' · ' + visible.length;
+      document.getElementById('nearbyButton').textContent=title;
+      document.querySelector('.nearby-head strong').textContent=title;
       const sorted = userLatLng ? visible.sort((a, b) => userLatLng.distanceTo(L.latLng(a.coord)) - userLatLng.distanceTo(L.latLng(b.coord))) : visible;
-      nearbyList.innerHTML = sorted.slice(0, 5).map(item => {
+      nearbyList.innerHTML = sorted.map(item => {
         const distance = userLatLng ? `${Math.round(userLatLng.distanceTo(L.latLng(item.coord)) / 10) * 10} 米` : item.tags[0];
         return `<button class="nearby-item" data-nearby="${item.id}"><strong>${item.title}</strong><small>${item.subType} · ${distance}</small></button>`;
       }).join('');
@@ -521,6 +529,27 @@
       const el = document.getElementById('toast');
       el.textContent = message; el.classList.add('show');
       clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+      } else {
+      const panel = document.getElementById('nearbyPanel');
+      const button = document.getElementById('nearbyButton');
+      const list = document.getElementById('nearbyList');
+      function offlineList(current) {
+        document.querySelectorAll('.chip').forEach(chip => chip.classList.toggle('active',chip===current));
+        const items = objects.filter(item => current.dataset.filter==='featured' ? item.featured!==false : item.type===current.dataset.filter);
+        button.textContent='离线清单 · '+items.length;
+        document.querySelector('.nearby-head strong').textContent='模拟地点 · 底图未加载';
+        list.replaceChildren(...items.map(item=>{
+          const row=document.createElement('p');
+          row.textContent=item.title+' · '+item.subType;
+          return row;
+        }));
+        panel.classList.add('open');
+      }
+      document.querySelectorAll('.chip').forEach(chip => chip.onclick=()=>offlineList(chip));
+      button.onclick=()=>panel.classList.toggle('open');
+      document.getElementById('nearbyClose').onclick=()=>panel.classList.remove('open');
+      offlineList(document.querySelector('.chip.active'));
     }
   </script>
 </body>

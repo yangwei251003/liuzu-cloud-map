@@ -13,9 +13,9 @@ function withStorage(fn){
   if(previousStorage)Object.defineProperty(globalThis,'localStorage',previousStorage);else delete globalThis.localStorage;
  }
 }
-function needsChanges(){
- const activity={...repo.getActivities()[0],id:'resubmit-fixture',organizationId:'org-liuzu-tea'};
- const submission=repo.createSubmission({entityType:'activity',entity:activity,organizationId:'org-liuzu-tea',organizationName:'Fictional demo organization',submittedBy:'Demo partner'});
+function needsChanges(org='org-liuzu-tea'){
+ const activity={...repo.getActivities()[0],id:'resubmit-fixture-'+org,organizationId:org};
+ const submission=repo.createSubmission({entityType:'activity',entity:activity,organizationId:org,organizationName:'Fictional demo organization',submittedBy:'Demo partner'});
  repo.reviewSubmission({submissionId:submission.id,action:'request_changes',reviewerName:'Demo reviewer',reviewerRole:'studio',note:'Please clarify the sample description'});
  return repo.getSubmissionById(submission.id);
 }
@@ -33,4 +33,15 @@ test('demo resubmission rejects a different organization, wrong role and invalid
  assert.throws(()=>repo.resubmitSubmission({...input(previous),actorRole:'studio'}));
  assert.equal(repo.getSubmissionById(previous.id).status,'changes_requested');
  repo.resubmitSubmission(input(previous));assert.throws(()=>repo.resubmitSubmission(input(previous)));
+}));
+
+test('two independent organizations retain separate review histories',()=>withStorage(()=>{
+ const first=needsChanges(), second=needsChanges('org-synthetic-b');
+ const original=JSON.stringify(second);
+ repo.resubmitSubmission(input(first));
+ assert.equal(JSON.stringify(repo.getSubmissionById(second.id)),original);
+ const result=repo.resubmitSubmission({...input(second),title:'Second demo'});
+ assert.equal(result.history.length,second.history.length+1);
+ assert.notEqual(result.id,first.id);
+ assert.equal(repo.getSubmissionById(first.id).organizationId,first.organizationId);
 }));
