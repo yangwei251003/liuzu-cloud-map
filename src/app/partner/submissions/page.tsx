@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { SubmissionRevisions } from "@/components/portal/SubmissionRevisions";
 import { usePortalAuth } from "@/lib/portal/demo-auth-context";
 import { PortalDemoRepository, usePortalVersion } from "@/lib/portal/demo-repository";
 import { Submission } from "@/lib/portal/types";
@@ -19,10 +20,10 @@ import {
 
 export default function SubmissionsPage() {
   const { user } = usePortalAuth();
-  const orgId = user.organizationId || "org-liuzu-tea";
+  const orgId = user.role === "partner" ? user.organizationId : undefined;
   const version = usePortalVersion();
 
-  const submissions = useMemo(() => PortalDemoRepository.getSubmissions({ organizationId: orgId }), [orgId, version]);
+  const submissions = useMemo(() => orgId ? PortalDemoRepository.getSubmissions({ organizationId: orgId }) : [], [orgId, version]);
   const [filterStatus, setFilterStatus] = useState<string>("全部");
   const [editingSub, setEditingSub] = useState<Submission | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -43,7 +44,7 @@ export default function SubmissionsPage() {
 
   const handleResubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSub) return;
+    if (!editingSub || !orgId) return;
 
     try {
       PortalDemoRepository.resubmitSubmission({
@@ -52,12 +53,14 @@ export default function SubmissionsPage() {
         title: editTitle, summary: editSummary,
       });
     } catch {
-      setResubmitError("重新提交失败，请检查所属组织、修改状态与必填内容。");
+      setResubmitError("重新提交未保存，请检查所属组织、工单状态、必填内容和本机存储空间。");
       return;
     }
 
     setEditingSub(null);
   };
+
+  if (!orgId) return <p className="p-6">请在演示中枢切换至伙伴中心，再打开审核进度。</p>;
 
   return (
     <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
@@ -222,6 +225,8 @@ export default function SubmissionsPage() {
                     </Link>
                   </div>
                 )}
+
+                <SubmissionRevisions submission={sub} viewer={user} />
 
                 {/* 审核生命周期时间线 (History) */}
                 <div className="space-y-2 pt-1">

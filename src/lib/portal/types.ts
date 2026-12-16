@@ -91,7 +91,16 @@ export interface Activity {
   updatedAt: string;
 }
 
+// Older, local demo records may predate revision capture.
+export interface SubmissionRevision {
+  readonly organizationId: string;
+  readonly before: Readonly<Place | Activity>;
+  readonly after: Readonly<Pick<Place | Activity, "name" | "summary">>;
+  readonly reviewNote?: string;
+}
+
 export interface ReviewAction {
+  readonly revision?: SubmissionRevision;
   id: string;
   submissionId: string;
   action: "submit" | "request_changes" | "approve" | "publish" | "reject" | "unpublish" | "resubmit";

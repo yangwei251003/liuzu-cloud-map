@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
+import { SubmissionRevisions } from "@/components/portal/SubmissionRevisions";
 import { usePortalAuth } from "@/lib/portal/demo-auth-context";
 import { PortalDemoRepository, usePortalVersion } from "@/lib/portal/demo-repository";
 import { Submission, ContentStatus } from "@/lib/portal/types";
@@ -79,6 +80,8 @@ export default function StudioReviewsPage() {
     );
     setTimeout(() => setActionSuccessMsg(""), 3500);
   };
+
+  if (user.role !== "studio") return <p className="p-6">请在演示中枢切换至 Studio 查看运营工单。</p>;
 
   const filteredList = submissions.filter((s) => {
     if (filterTab === "all") return true;
@@ -211,6 +214,8 @@ export default function StudioReviewsPage() {
                 </Link>
               )}
             </div>
+
+            <SubmissionRevisions key={selectedSub.id} submission={selectedSub} viewer={user} />
 
             {/* 图文与经营资料展示 */}
             <div className="space-y-3">

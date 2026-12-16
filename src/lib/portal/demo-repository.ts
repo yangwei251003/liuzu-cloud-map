@@ -4,6 +4,7 @@ import type {
   Organization,
   Submission,
   ReviewAction,
+  PortalUser,
   FavoriteItem,
   MetricEvent,
   PortalInsights,
@@ -287,6 +288,19 @@ export class PortalDemoRepository {
     return submission;
   }
 
+  static getRevisions(submission: Submission, viewer: Pick<PortalUser, "role" | "organizationId">) {
+    const owns = viewer.role === "partner" && !!viewer.organizationId && viewer.organizationId === submission.organizationId;
+    if (!owns && viewer.role !== "studio") return [];
+    return submission.history.flatMap<{ event: ReviewAction; revision?: ReviewAction["revision"] }>((event) => {
+      if (event.action !== "resubmit" || event.submissionId !== submission.id) return [];
+      const revision = event.revision;
+      if (!revision) return [{ event, revision: undefined }];
+      if (revision.organizationId !== submission.organizationId || revision.before.id !== submission.entityId ||
+          revision.before.organizationId !== submission.organizationId) return [];
+      return [{ event, revision }];
+    });
+  }
+
   static resubmitSubmission(params: {
     submissionId: string;
     organizationId: string;
@@ -303,15 +317,41 @@ export class PortalDemoRepository {
     const title = params.title.trim(), summary = params.summary.trim();
     if (!title || !summary || !Array.isArray(previous.history)) throw new Error("Resubmission content is incomplete");
     const now = new Date().toISOString();
+    const isPlace = previous.entityType === "place";
+    const entities = isPlace ? this.getPlaces() : this.getActivities();
+    const entity = entities.find((row) => row.id === previous.entityId);
+    if (!entity || !params.organizationId || entity.organizationId !== params.organizationId ||
+        previous.snapshot.id !== entity.id || previous.snapshot.organizationId !== params.organizationId) {
+      throw new Error("Submission and entity do not share an owner");
+    }
     const snapshot = { ...previous.snapshot, name: title, summary, status: "pending_review" as const, updatedAt: now };
     const next: Submission = {
       ...previous, entityTitle: title, status: "pending_review", snapshot,
       reviewedAt: undefined, reviewedBy: undefined, reviewNote: undefined,
-      history: [...previous.history, { id: `rev-${Date.now()}`, submissionId: previous.id, action: "resubmit", actionName: "商户修改后重新提交", actorId: "current-user", actorName: params.actorName, actorRole: "partner", note: "已按运营意见修改内容，重新申请审核", createdAt: now }],
+      history: [...previous.history, {
+        id: "rev-" + Date.now(), submissionId: previous.id, action: "resubmit",
+        actionName: "商户修改后重新提交", actorId: "current-user", actorName: params.actorName,
+        actorRole: "partner", note: "已按运营意见修改内容，重新申请审核", createdAt: now,
+        revision: {
+          organizationId: previous.organizationId,
+          before: structuredClone(previous.snapshot), after: { name: title, summary },
+          reviewNote: previous.reviewNote,
+        },
+      }],
     };
-    if (previous.entityType === "place") this.savePlace(snapshot as Place);
-    else this.saveActivity(snapshot as Activity);
-    saveStorage(STORAGE_KEYS.SUBMISSIONS, list.map((item) => item.id === previous.id ? next : item));
+    // Persist history before replacing the draft. On quota failure keep both records unchanged.
+    const prior = localStorage.getItem(STORAGE_KEYS.SUBMISSIONS);
+    const updated = list.map((item) => item.id === previous.id ? next : item);
+    localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, JSON.stringify(updated));
+    try {
+      const key = isPlace ? STORAGE_KEYS.PLACES : STORAGE_KEYS.ACTIVITIES;
+      localStorage.setItem(key, JSON.stringify(entities.map((row) => row.id === entity.id ? snapshot : row)));
+    } catch (error) {
+      if (prior === null) localStorage.removeItem(STORAGE_KEYS.SUBMISSIONS);
+      else localStorage.setItem(STORAGE_KEYS.SUBMISSIONS, prior);
+      throw error;
+    }
+    notifyDataChanged();
     return next;
   }
 

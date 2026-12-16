@@ -45,3 +45,60 @@ test('two independent organizations retain separate review histories',()=>withSt
  assert.notEqual(result.id,first.id);
  assert.equal(repo.getSubmissionById(first.id).organizationId,first.organizationId);
 }));
+
+test('each return keeps an independent copy of the prior draft and the matching review note',()=>withStorage(()=>{
+ const original=needsChanges();
+ const prior=structuredClone(original.snapshot);
+ const first=repo.resubmitSubmission(input(original));
+ original.snapshot.images.push("changed-after-resubmission");
+ const returned=repo.reviewSubmission({
+  submissionId:first.id, action:'request_changes', reviewerName:'Demo reviewer',
+  reviewerRole:'studio', note:'Please specify the number of places'
+ });
+ const final=repo.resubmitSubmission({...input(returned),summary:'12 demo places'});
+ const viewer={role:'partner',organizationId:original.organizationId};
+ const revisions=repo.getRevisions(repo.getSubmissionById(final.id),viewer);
+ assert.equal(revisions.length,2);
+ assert.deepEqual(revisions[0].revision.before,prior);
+ assert.equal(revisions[0].revision.reviewNote,'Please clarify the sample description');
+ assert.equal(revisions[0].revision.after.summary,'Explicit fictional sample');
+ assert.equal(revisions[1].revision.reviewNote,'Please specify the number of places');
+ assert.equal(revisions[1].revision.before.summary,'Explicit fictional sample');
+ assert.equal(revisions[1].revision.after.summary,'12 demo places');
+ assert.equal(repo.getRevisions(final,{role:'studio'}).length,2);
+ assert.deepEqual(repo.getRevisions(final,{role:'visitor'}),[]);
+ assert.deepEqual(repo.getRevisions(final,{role:'partner',organizationId:'another'}),[]);
+ const old=structuredClone(final);
+ delete old.history.at(-1).revision;
+ assert.equal(repo.getRevisions(old,viewer).at(-1).revision,undefined);
+ const mismatched=structuredClone(first);
+ mismatched.history.at(-1).revision.organizationId='another';
+ assert.deepEqual(repo.getRevisions(mismatched,viewer),[]);
+}));
+
+test('a place resubmission retains the original place in its own organization',()=>withStorage(()=>{
+ const org='org-liuzu-tea';
+ const entity={...repo.getPlaces()[0],id:'place-demo',organizationId:org};
+ const sub=repo.createSubmission({entityType:'place',entity,organizationId:org,organizationName:'Demo',submittedBy:'Demo'});
+ const previous=repo.reviewSubmission({submissionId:sub.id,action:'request_changes',reviewerName:'Reviewer',reviewerRole:'studio',note:'Correct title'});
+ const next=repo.resubmitSubmission(input(previous));
+ const before=repo.getRevisions(next,{role:'partner',organizationId:org})[0].revision.before;
+ assert.equal(before.id,entity.id);
+ assert.equal(before.name,entity.name);
+ assert.equal(repo.getPlaceById(entity.id).name,'Edited demonstration');
+}));
+
+test('a failed local entity save preserves the draft and review history for retry',()=>withStorage(()=>{
+ const previous=needsChanges();
+ const write=localStorage.setItem;
+ localStorage.setItem=(key,value)=>{
+  if(key.includes(':activities:'))throw new Error('Quota');
+  write(key,value);
+ };
+ assert.throws(()=>repo.resubmitSubmission(input(previous)),/Quota/);
+ assert.equal(JSON.parse(localStorage.getItem('yunmap-portal:submissions:v1')).find(s=>s.id===previous.id).status,'changes_requested');
+ assert.equal(repo.getSubmissionById(previous.id).history.length,previous.history.length);
+ assert.equal(repo.getActivityById(previous.entityId).status,'changes_requested');
+ localStorage.setItem=write;
+ assert.equal(repo.resubmitSubmission(input(previous)).status,'pending_review');
+}));
