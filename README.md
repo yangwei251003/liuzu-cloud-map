@@ -6,6 +6,15 @@
 
 [项目家族与两条开发线说明](docs/project-family.md) · [第三方许可](THIRD_PARTY_NOTICES.md)
 
+## 独立模块与案例
+
+各目录保留自己的源码、使用说明及许可。请在所选子目录中安装依赖、运行或测试，避免混用环境和本地数据。
+
+- [liuzu-cloud-tour](apps/liuzu-cloud-tour/) · [打开在线演示](https://yangwei251003.github.io/liuzu-cloud-map/tour/)　六祖云游：React/Vite旅游演示与本地后台，含真实静态交互入口。
+
+[集章](https://yangwei251003.github.io/liuzu-cloud-map/tour/#/stamps) · [本地演示后台](https://yangwei251003.github.io/liuzu-cloud-map/tour/admin/) · [云雾动画](https://yangwei251003.github.io/liuzu-cloud-map/tour/hero-motion/)。主地图和 three-role-mvp 分支独立保留。
+
+
 ## 快速上手
 
 需要 Node.js 24 LTS 与 npm，以下命令在仓库根目录执行。首次安装需要网络；npm ci 安装锁定依赖，并从同一 MapLibre 包同步其浏览器运行文件。

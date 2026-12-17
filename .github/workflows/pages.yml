@@ -25,6 +25,14 @@ jobs:
       - run: npx playwright install --with-deps chrome
       - run: node scripts/check-static-preview.mjs
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b
+      - name: Assemble independent previews
+        run: |
+          cd apps/liuzu-cloud-tour
+          npm install --global pnpm@10.33.2
+          pnpm install --frozen-lockfile
+          PAGES_BASE_PATH=/liuzu-cloud-map/tour/ pnpm build:pages
+          cp -R pages-dist ../../preview-dist/tour
+          cp -R media/hero-motion ../../preview-dist/tour/hero-motion
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: preview-dist

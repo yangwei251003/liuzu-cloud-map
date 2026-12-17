@@ -7,6 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   // Override default ignores of eslint-config-next.
   globalIgnores([
+    "apps/liuzu-cloud-tour/**",
     // Default ignores of eslint-config-next:
     ".next/**",
     // Isolated QA builds use named Next output directories. They are generated
