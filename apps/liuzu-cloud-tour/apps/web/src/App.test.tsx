@@ -367,10 +367,10 @@ describe('public page interactions', () => {
       'srcset',
       expect.stringContaining('stamp-medallions-ai-v1-1536.webp'),
     );
-    const control = screen.getByRole('button', { name: '音效待接入' });
-    expect(control).toBeDisabled();
-    await user.click(control);
-    expect(control).toHaveAttribute('aria-pressed', 'false');
+    expect(document.querySelector('audio')).toBeNull();
+    await user.click(screen.getByText('读完了，试着回忆'));
+    await user.click(screen.getByRole('button',{name:'国恩寺'}));
+    expect(screen.getByText('已收集 · 国恩寺')).toBeVisible();
   });
 
   it('makes a locked certificate action unreachable', () => {

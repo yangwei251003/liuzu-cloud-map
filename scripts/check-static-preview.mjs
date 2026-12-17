@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve,extname,sep } from 'node:path';
 import { writeFileSync,mkdirSync } from 'node:fs';
 import { chromium,expect } from '@playwright/test';
+await import('./check-seam.mjs');
 const root=resolve(import.meta.dirname,'..'),dir=resolve(root,'preview-dist'),prefix='/liuzu-cloud-map/',origin='http://127.0.0.1:17495';
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'};
 const server=createServer(async(req,res)=>{try{const url=new URL(req.url,origin);if(!url.pathname.startsWith(prefix)){res.writeHead(404);res.end();return;}const raw=decodeURIComponent(url.pathname.slice(prefix.length)),target=resolve(dir,raw.endsWith('/')||!raw?raw+'index.html':raw);if(!target.startsWith(dir+sep)){res.writeHead(403);res.end();return;}const data=await readFile(target);res.writeHead(200,{'content-type':types[extname(target)]??'application/octet-stream'});res.end(data);}catch{res.writeHead(404);res.end();}});

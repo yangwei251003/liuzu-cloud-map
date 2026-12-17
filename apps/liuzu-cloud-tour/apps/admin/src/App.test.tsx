@@ -15,9 +15,7 @@ beforeEach(() => localStorage.clear());
 async function login() {
   const user = userEvent.setup();
   render(<App initialPath="/admin" />);
-  await user.type(screen.getByLabelText('账号'), 'demo');
-  await user.type(screen.getByLabelText('密码'), 'demo');
-  await user.click(screen.getByRole('button', { name: '登录演示后台' }));
+  await user.click(screen.getByRole('button', { name: '进入演示' }));
   return user;
 }
 

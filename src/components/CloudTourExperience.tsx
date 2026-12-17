@@ -480,7 +480,12 @@ export function CloudTourExperience() {
                 </section>
 
                 <section aria-labelledby="source-heading" className="border-t border-[#173f35]/14 pt-5">
-                  <h3 id="source-heading" className="font-semibold">来源与审核</h3>
+                  <section aria-label="本站核验卡" className="mb-5 rounded-2xl bg-[#eef4ed] p-4 text-sm text-[#204536]">
+ <h3 className="font-semibold">{currentStation.spot.name} · 本站核验卡</h3>
+ {currentStation.story.sources.map(source=><p key={source.id} className="mt-2">讲解依据 · {source.title}（{source.publisher}）<br/>资料核对 {source.checkedAt} · {AI_GUIDE_REVIEW_STATUS_LABELS[source.reviewStatus]}</p>)}
+ <p className="mt-3 border-t border-[#aac4ad] pt-3">点位 · {currentStation.spot.verification}<br/>路线 · 仅按故事编排，未在此核验道路通行及开放情况。资料日期不代表现场核验日期。</p>
+</section>
+<h3 id="source-heading" className="font-semibold">来源与审核</h3>
                   <ul className="mt-3 divide-y divide-[#173f35]/10 border-y border-[#173f35]/10">{currentStation.story.sources.map((source) => <li key={source.id} className="py-4 text-xs leading-5 text-[#5f7169]"><strong className="block text-sm text-[#294c41]">[{source.id}] {source.title}</strong><span className="mt-1 block">{source.publisher} · 采集核对 {source.checkedAt}</span><span className="block">{AI_GUIDE_FACT_TYPE_LABELS[source.factType]} · {AI_GUIDE_SOURCE_STATUS_LABELS[source.sourceStatus]}</span><span className="block text-[#7c6e58]">{AI_GUIDE_REVIEW_STATUS_LABELS[source.reviewStatus]}</span>{source.url && <a href={source.url} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-11 items-center underline underline-offset-4">查看登记的原始来源</a>}</li>)}</ul>
                 </section>
 

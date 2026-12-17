@@ -1,11 +1,10 @@
 import { publicAssetPath } from '@liuzu/domain';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { publicSpots } from '../public/content';
 import {
   createStampRepository,
-  createVisibilityStampTimer,
   getStampMilestone,
 } from './stampProgress';
 
@@ -79,35 +78,18 @@ export function StampsPage() {
   );
   const [collected, setCollected] = useState(() => repository.read());
   const [activeSpot, setActiveSpot] = useState(publicSpots[0].id);
-  const [timerMessage, setTimerMessage] = useState(
-    '选择一个景点并保持页面可见 30 秒，即可收集演示印章。',
-  );
+  const [quiz,setQuiz] = useState(false);
+  const [feedback, setFeedback] = useState('');
   const milestones = getStampMilestone(collected.length);
-
-  useEffect(() => {
-    if (collected.includes(activeSpot)) return;
-    setTimerMessage('正在计时：页面切到后台会重新开始。');
-    const timer = createVisibilityStampTimer({
-      durationMs: 30_000,
-      isVisible: () => document.visibilityState === 'visible',
-      onUnlock: () => {
-        setCollected((current) => {
-          const next = [...new Set([...current, activeSpot])];
-          repository.write(next);
-          return next;
-        });
-        setTimerMessage('已收集一枚演示印章。');
-      },
-    });
-    const onVisibility = () => timer.visibilityChanged();
-    timer.start();
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      timer.stop();
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [activeSpot, collected, repository]);
-
+  const place = publicSpots.find(x => x.id === activeSpot) ?? publicSpots[0];
+  const options = [place.name, publicSpots[(publicSpots.indexOf(place)+1)%publicSpots.length].name].sort();
+  const guess = (answer: string) => {
+    if (answer !== place.name) return setFeedback('再看一遍景点名，然后重试。');
+    const next = [...new Set([...collected, place.id])];
+    repository.write(next);
+    setCollected(next);
+    setFeedback('已收集一枚演示印章。');
+  };
   return (
     <section
       className="stamps-page page-container"
@@ -158,7 +140,7 @@ export function StampsPage() {
               type="button"
               className={unlocked ? 'stamp-card is-unlocked' : 'stamp-card'}
               aria-pressed={activeSpot === spot.id}
-              onClick={() => setActiveSpot(spot.id)}
+              onClick={() => {setActiveSpot(spot.id);setQuiz(false);setFeedback("");document.getElementById("read-place")?.focus();}}
             >
               <span className="stamp-card__number">第 {index + 1} 景</span>
               <strong>{spot.name}</strong>
@@ -167,15 +149,15 @@ export function StampsPage() {
           );
         })}
       </div>
-      <p className="stamp-timer" role="status">
-        {timerMessage}
-      </p>
-      <div className="stamp-settings">
-        <button type="button" aria-pressed="false" disabled>
-          音效待接入
-        </button>
-        <span>未提供已授权音频；未来接入后默认关闭且音量上限 30%</span>
-      </div>
+      <section id="read-place" tabIndex={-1} style={{background:"#f2eedf",padding:"24px",borderRadius:"20px",scrollMarginTop:"120px",color:"#174739"}}>
+        <h2>{quiz?"回忆刚读过的地点":place.name} · 一景一读</h2>
+        {!quiz && <p>{place.summary}</p>}
+        {collected.includes(place.id) ? <strong>已收集 · {place.name}</strong> : !quiz ? <button type="button" style={{padding:12,textDecoration:"underline"}} onClick={()=>setQuiz(true)}>读完了，试着回忆</button> : <>
+          <p>刚才读到的是哪一景？选对即可收章。</p>
+          <button type="button" onClick={()=>{setQuiz(false);setFeedback("");}}>重读</button>　{options.map(x=><button key={x} type="button" onClick={()=>guess(x)} style={{background:"#174739",color:"white",padding:"12px 18px",borderRadius:"24px",margin:"4px"}}>{x}</button>)}
+        </>}
+        <p role="status">{feedback}</p>
+      </section>
       <div className="milestone-grid">
         <article>
           <p>4 / 7</p>

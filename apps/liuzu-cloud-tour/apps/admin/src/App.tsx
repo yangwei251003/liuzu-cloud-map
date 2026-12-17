@@ -147,7 +147,7 @@ export function App({ initialPath, authenticated }: AdminAppProps) {
 }
 
 function Login({ onLogin }: { onLogin: () => void }) {
-  const [error, setError] = useState('');
+
   return (
     <main className="login-page">
       <section className="login-brand" aria-label="品牌介绍">
@@ -164,36 +164,13 @@ function Login({ onLogin }: { onLogin: () => void }) {
           className="login-card"
           onSubmit={(event) => {
             event.preventDefault();
-            const data = new FormData(event.currentTarget);
-            if (!data.get('account') || !data.get('password'))
-              setError('请输入账号和密码');
-            else onLogin();
+            onLogin();
           }}
         >
           <p className="eyebrow">LOCAL DEMO</p>
-          <h1>欢迎登录</h1>
-          <div className="demo-notice" role="status">
-            本地演示模式：不具备生产安全性；数据仅保存在当前浏览器。
-          </div>
-          <label>
-            账号
-            <input name="account" autoComplete="username" />
-          </label>
-          <label>
-            密码
-            <input
-              name="password"
-              type="password"
-              autoComplete="current-password"
-            />
-          </label>
-          <label className="check">
-            <input type="checkbox" /> 记住本地演示状态
-          </label>
-          {error && <p className="error">{error}</p>}
-          <button className="button primary" type="submit">
-            登录演示后台
-          </button>
+          <h1>本地管理体验</h1>
+          <p>无需账号，数据仅存在当前浏览器。可编辑景点并预览游客看到的变化，不会改动公开网站。</p>
+          <button className="button primary" type="submit">进入演示</button>
         </form>
       </section>
     </main>
@@ -541,6 +518,21 @@ function SpotsPage({ go }: { go: (p: string) => void }) {
 function SpotEditor({ path, go }: { path: string; go: (p: string) => void }) {
   const id = path.split('/').pop();
   const existing = readSpots().find((x) => x.id === id);
+  const [original] = useState(existing);
+  const [localId,setLocalId] = useState(existing?.id);
+  const [resetKey,setResetKey] = useState(0);
+  const revert = () => {
+    if(localId){
+      const items = readSpots();
+      storage().attractions.write(original ? items.map(x=>x.id===localId?original:x) : items.filter(x=>x.id!==localId));
+    }
+    setLocalId(original?.id);
+    setName(original?.name??'');setArea(original?.area??'');setSummary(original?.summary??'');
+    setCategory(original?.category??original?.tags[0]??'禅文化');setMapPosition(original?.mapPosition??'');
+    setTickets(original?.tickets??'');setHours(original?.hours??'');setPlyUrl(original?.plyUrl??'');
+    setHas3d(Boolean(original?.has3d));setSort(original?.sort??readSpots().length+1);setFile(null);setResetKey(x=>x+1);
+    setError('');setNotice('已撤回本次编辑，恢复到进入时的内容。');
+  };
   const [name, setName] = useState(existing?.name ?? '');
   const [area, setArea] = useState(existing?.area ?? '');
   const [summary, setSummary] = useState(existing?.summary ?? '');
@@ -568,7 +560,7 @@ function SpotEditor({ path, go }: { path: string; go: (p: string) => void }) {
     const items = readSpots();
     const item: ManagedSpot = {
       ...(existing ?? sampleAttractions[0]),
-      id: existing?.id ?? `local-${Date.now()}`,
+      id: localId ?? `local-${Date.now()}`,
       name,
       area,
       summary: summary || '本地演示内容，待确认。',
@@ -589,11 +581,12 @@ function SpotEditor({ path, go }: { path: string; go: (p: string) => void }) {
       },
     };
     storage().attractions.write(
-      existing
-        ? items.map((x) => (x.id === existing.id ? item : x))
+      localId
+        ? items.map((x) => (x.id === localId ? item : x))
         : [item, ...items],
     );
     setError('');
+    setLocalId(item.id);
     setNotice('已保存到当前浏览器；未上传云端。');
   };
   return (
@@ -665,7 +658,7 @@ function SpotEditor({ path, go }: { path: string; go: (p: string) => void }) {
               上传封面
               <input
                 aria-label="上传封面"
-                type="file"
+                key={resetKey} type="file"
                 accept="image/*"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               />
@@ -752,7 +745,12 @@ function SpotEditor({ path, go }: { path: string; go: (p: string) => void }) {
             </picture>
           )}
           <strong>{name || '景点名称待填写'}</strong>
-          <p>{summary || '内容以保存后展示为准'}</p>
+          <section aria-label="游客侧变更预览" style={{overflowWrap:'anywhere',padding:12,background:'#f4efdf',color:'#173f35'}}>
+ <strong>游客视角 · 本地对照</strong>
+ {([['名称',original?.name,name],['村镇',original?.area,area],['摘要',original?.summary,summary],['开放',original?.hours,hours],['票务',original?.tickets,tickets],['分类',original?.category,category]]).filter(([,a,b])=>(a??'')!==b).map(([key,a,b])=><p key={key}>{key} · <del>{a||'未填'}</del> → <strong>{b||'未填'}</strong></p>)}
+ <button type="button" className="button" onClick={revert}>撤回本次草稿</button>
+ </section>
+ <p>{summary || '内容以保存后展示为准'}</p>
           <span>AI 视觉示意 / 本地预览</span>
         </aside>
       </div>
