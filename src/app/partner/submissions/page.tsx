@@ -105,7 +105,7 @@ export default function SubmissionsPage() {
       {/* 修改弹窗 (Modal) */}
       {editingSub && (
         <div className="fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4 border border-stone-200">
+          <div className="bg-white rounded-2xl p-6 max-w-lg max-h-[90dvh] overflow-y-auto w-full shadow-2xl space-y-4 border border-stone-200">
             <div className="flex items-center justify-between border-b border-stone-100 pb-3">
               <h3 className="font-bold text-stone-900 text-base">根据审核意见修改并重新提交</h3>
               <button onClick={() => setEditingSub(null)} className="text-stone-400 hover:text-stone-700 text-sm">✕</button>
@@ -119,25 +119,35 @@ export default function SubmissionsPage() {
             <form onSubmit={handleResubmit} className="space-y-3">
               {resubmitError && <p role="alert" className="text-sm text-rose-700">{resubmitError}</p>}
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-stone-700">项目名称</label>
+                <label className="text-xs font-semibold text-stone-700" htmlFor="editTitle">项目名称</label>
                 <input
                   type="text"
-                  value={editTitle}
+                  id="editTitle" value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-sm"
                   required
                 />
+                <div className="rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-950 [overflow-wrap:anywhere]">
+                  <span role="status">{editTitle.trim()===editingSub.snapshot.name.trim()?"与退回稿一致":"已修改 · 尚未重提"}</span>
+                  <p>退回时 · {editingSub.snapshot.name}</p>
+                  <button type="button" className="underline py-2" disabled={editTitle===editingSub.snapshot.name} onClick={()=>setEditTitle(editingSub.snapshot.name)}>还原项目名称</button>
+                </div>
               </div>
 
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-stone-700">亮点摘要</label>
+                <label className="text-xs font-semibold text-stone-700" htmlFor="editSummary">亮点摘要</label>
                 <textarea
                   rows={3}
-                  value={editSummary}
+                  id="editSummary" value={editSummary}
                   onChange={(e) => setEditSummary(e.target.value)}
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-300 rounded-lg text-sm"
                   required
                 />
+                <div className="rounded-xl bg-emerald-50 p-3 text-xs leading-5 text-emerald-950 [overflow-wrap:anywhere]">
+                  <span role="status">{editSummary.trim()===editingSub.snapshot.summary.trim()?"与退回稿一致":"已修改 · 尚未重提"}</span>
+                  <p>退回时 · {editingSub.snapshot.summary}</p>
+                  <button type="button" className="underline py-2" disabled={editSummary===editingSub.snapshot.summary} onClick={()=>setEditSummary(editingSub.snapshot.summary)}>还原亮点摘要</button>
+                </div>
               </div>
 
               <div className="pt-3 border-t border-stone-100 flex items-center justify-end gap-2">

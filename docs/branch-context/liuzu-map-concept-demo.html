@@ -178,7 +178,7 @@
       <label class="search"><strong>⌕</strong><input id="searchInput" aria-label="搜索地点、人物或资源" placeholder="找地点、人物或荔枝资源" autocomplete="off" /><kbd>/</kbd></label>
       <section class="search-panel" id="searchPanel" aria-label="搜索结果"><div class="search-results" id="searchResults"></div></section>
     </div>
-    <button class="round-button" id="locateButton" aria-label="定位到我的位置" title="定位到我的位置">◎</button>
+    <button class="round-button" id="trail" aria-label="阿荔的探索任务" title="阿荔的探索任务">荔</button>
   </header>
 
   <nav class="filter-bar" aria-label="地图对象筛选">
@@ -200,7 +200,6 @@
     <div class="nearby-list" id="nearbyList"></div>
   </section>
   <div class="route-badge" id="routeBadge">路线预览</div>
-  <div class="location-pill" id="locationPill"><i></i><span>模拟定位 · 18 米</span></div>
   <section class="route-card nearby-panel" id="routeCard" aria-label="路线预览控制">
     <div class="route-head"><span class="route-step">↑</span><div class="route-copy"><strong id="routeTitle">前往目的地</strong><small id="routeSummary">展示路线 · 非真实导航</small></div></div>
     <div class="route-controls"><button class="secondary" id="routeRecenter">回到当前位置</button><button class="primary" id="routeCancel">结束预览</button></div>
@@ -248,6 +247,30 @@
       { id: 'taji', type: 'place', action: 'community', subType: '地点', title: '塔脚', short: '塔', coord: [22.5953901,112.2229861], body: '来自项目现有 OSM 候选数据的地名点，不代表正式景区 POI。', source: 'OpenStreetMap 候选数据', status: '待现场核验', tags: ['OSM 候选','地名','待核验'] },
       { id: 'xialu', type: 'place', action: 'community', subType: '地点', title: '夏卢村', short: '夏', coord: [22.59583,112.21144], body: '来自项目现有 OSM 候选数据的村级地名点。', source: 'OpenStreetMap 候选数据', status: '待现场核验', tags: ['OSM 候选','村落'] }
     ];
+    const task=document.createElement('dialog');
+    task.style.cssText="margin:auto;padding:26px;border:0;background:#fff9ea;color:#143f32;border-radius:24px;width:min(90vw,400px);line-height:1.8";
+    task.innerHTML=`<form method="dialog"><button style="float:right;padding:10px">关闭</button></form><strong>阿荔 · 一条线索，两种身份</strong><p id="clue"></p><div id="choose"></div><p role="status"></p>`;
+    document.body.append(task);
+    const route=['npc-a-li','taji','lychee'].map(id=>objects.find(o=>o.id===id));
+    let step=0;
+    function explore(){
+      const clue=route[Math.min(step,2)];
+      task.querySelector('#clue').textContent=step===3?'塔脚的地名与荔枝标记重合，能直接去店里购买吗？':(step+1)+' / 3 · '+clue.title+'。'+clue.body;
+      const status=task.querySelector('[role=status]'), choices=task.querySelector('#choose');
+      choices.replaceChildren();status.textContent='';
+      function option(label,run){
+       const b=document.createElement('button');b.textContent=label;b.style.cssText='display:block;padding:12px 18px;background:#194739;color:white;margin:8px 0;border-radius:24px';b.onclick=run;choices.append(b);
+      }
+      if(step<3)option(['跟阿荔去塔脚','查看荔枝点','回答阿荔'][step],()=>{step++;explore()});
+      else{
+       option('可以，地名就是商户',()=>status.textContent='再想想，店铺营业信息有来源吗？');
+       option('还需核验商户和营业情况',()=>{
+        choices.replaceChildren();status.textContent='完成探索 · 地名不是营业证明。你已读完阿荔的三条线索。';
+        option('回看示意路线',()=>{step=0;task.close();window.showTrail?.()});
+       });
+      }
+    }
+    document.getElementById('trail').onclick=()=>{explore();task.showModal()};
     if (window.L) {
     const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([22.596, 112.218], 14);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -259,9 +282,9 @@
 
 
     let activeObject = null;
-    let userMarker = null;
+
     let routePreview = null;
-    let demoLocated = false;
+
     let userLatLng = null;
     const savedIds = new Set();
     const markerRecords = [];
@@ -410,7 +433,7 @@
           addNpcMessage('塔脚是项目现有 OSM 候选数据中的地名点。当前 Demo 把地点和荔枝资源分开显示，避免把村名直接等同于真实商户。');
           focusObject('taji', false);
         } else if (/位置|安全|定位/.test(normalized)) {
-          addNpcMessage(demoLocated ? '你的位置只在当前页面中用于演示，没有上传。真实产品应显示定位精度，并在精度不足时停止自动判断。' : '你还没有开启演示定位。点击右上角定位按钮后，会在地图上显示“我”，同时保留清晰的隐私说明。');
+          addNpcMessage('这里只演示地点之间的关系，不读取你的定位。');
         } else if (/你好|在吗/.test(normalized)) {
           addNpcMessage('我在。你可以问附近资源、地点信息，或者点地图上的对象直接发起询问。');
         } else {
@@ -419,6 +442,12 @@
       }, 700);
     }
 
+    window.showTrail=()=>{
+      if(routePreview)routePreview.remove();
+      routePreview=L.polyline(route.map(o=>o.coord),{color:'#174a3a',dashArray:'4 10'}).addTo(map);
+      map.fitBounds(routePreview.getBounds(),{padding:[80,80]});
+      toast('阿荔 → 塔脚 → 荔枝点 · 仅供示意');
+    };
     function focusObject(id, openDetail = true) {
       const record = markerRecords.find(record => record.item.id === id);
       if (!record) return;
@@ -427,43 +456,22 @@
       if (openDetail) setTimeout(() => selectObject(record.item), 450);
     }
 
-    document.getElementById('locateButton').addEventListener('click', () => {
-      if (demoLocated && userMarker) {
-        map.setView(userMarker.getLatLng(), 16);
-        toast('已回到当前位置');
-        return;
-      }
-      const coord = [22.5967,112.2176];
-      toast('正在获取展示位置…');
-      setTimeout(() => {
-        if (userMarker) userMarker.remove();
-        const icon = L.divIcon({ className: '', html: '<div class="marker user">我</div>', iconSize: [30,30], iconAnchor: [15,15] });
-        userMarker = L.marker(coord, { icon, title: '我的模拟位置' }).addTo(map);
-        userLatLng = L.latLng(coord);
-        map.setView(coord, 16);
-        demoLocated = true;
-        document.getElementById('locationPill').classList.add('show');
-        refreshNearby();
-        toast('定位完成 · 模拟精度约 18 米 · 不上传');
-      }, 650);
-    });
-
     document.getElementById('routeButton').addEventListener('click', () => {
       if (!activeObject) return;
-      const start = userMarker ? userMarker.getLatLng() : L.latLng(22.5967,112.2176);
+      const start = L.latLng(22.5967,112.2176);
       const end = L.latLng(activeObject.coord);
       if (routePreview) routePreview.remove();
       routePreview = L.polyline([start, [22.5962,112.2195], end], {color:'#174a3a',weight:6,opacity:.9,dashArray:'2 10',lineCap:'round'}).addTo(map);
       map.fitBounds(routePreview.getBounds(), {padding:[90,90]});
       document.getElementById('detailPanel').classList.remove('open');
-      const distance = Math.max(120, Math.round(start.distanceTo(end) / 10) * 10);
+
       document.getElementById('nearbyButton').style.display = 'none';
       document.getElementById('routeTitle').textContent = `前往 ${activeObject.title}`;
-      document.getElementById('routeSummary').textContent = `约 ${distance} 米 · 预计 ${Math.max(2, Math.round(distance / 75))} 分钟 · 展示路线`;
+      document.getElementById('routeSummary').textContent = '示意连线 · 未核验路线，不用于导航';
       document.getElementById('routeCard').classList.add('open');
     });
     document.getElementById('routeRecenter').addEventListener('click', () => {
-      const target = userMarker ? userMarker.getLatLng() : L.latLng(22.5967,112.2176);
+      const target = L.latLng(22.5967,112.2176);
       map.setView(target, 16);
     });
     document.getElementById('routeCancel').addEventListener('click', () => {
@@ -549,6 +557,7 @@
       document.querySelectorAll('.chip').forEach(chip => chip.onclick=()=>offlineList(chip));
       button.onclick=()=>panel.classList.toggle('open');
       document.getElementById('nearbyClose').onclick=()=>panel.classList.remove('open');
+      window.showTrail=()=>{list.textContent='阿荔 → 塔脚 → 荔枝点 · 概念路线';panel.classList.add('open')};
       offlineList(document.querySelector('.chip.active'));
     }
   </script>
